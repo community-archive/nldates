@@ -30,9 +30,40 @@ export default class DateSuggest extends EditorSuggest<IDateCompletion> {
       return false;
     });
 
-    if (this.plugin.settings.autosuggestToggleLink) {
-      this.setInstructions([{ command: "Shift", purpose: "Keep text as alias" }]);
+    this.updateInstructions();
+  }
+
+  open(): void {
+    // The settings may have changed since the last time the menu was shown
+    this.updateInstructions();
+    super.open();
+  }
+
+  private updateInstructions(): void {
+    const { autosuggestToggleLink, autosuggestKeepAlias } = this.plugin.settings;
+    const purpose = autosuggestKeepAlias ? "Insert without alias" : "Keep text as alias";
+    this.setInstructions(autosuggestToggleLink ? [{ command: "Shift", purpose }] : []);
+  }
+
+  private getAlias(label: string): string {
+    // "Today" is capitalized for the menu, but reads as "today" mid-sentence.
+    // Leave it alone if that's how it was typed.
+    return this.plugin.settings.autosuggestKeepAlias && label !== this.context.query
+      ? label.charAt(0).toLowerCase() + label.slice(1)
+      : label;
+  }
+
+  private getFormattedWeek(label: string): string | null {
+    const format = this.plugin.settings.autosuggestWeekFormat;
+    const match = label.match(/^(last|this|next) week$/i);
+    if (!format || !match) {
+      return null;
     }
+
+    // Count from today. parseDate() returns the first day of the week, and a Sunday
+    // belongs to the previous ISO week.
+    const offset = ["last", "this", "next"].indexOf(match[1].toLowerCase()) - 1;
+    return window.moment().add(offset, "weeks").format(format);
   }
 
   getSuggestions(context: EditorSuggestContext): IDateCompletion[] {
@@ -97,23 +128,32 @@ export default class DateSuggest extends EditorSuggest<IDateCompletion> {
   selectSuggestion(suggestion: IDateCompletion, event: KeyboardEvent | MouseEvent): void {
     const { editor } = this.context;
 
-    const includeAlias = event.shiftKey;
+    // Shift inverts the default
+    let includeAlias = event.shiftKey !== this.plugin.settings.autosuggestKeepAlias;
     let dateStr = "";
     let makeIntoLink = this.plugin.settings.autosuggestToggleLink;
+    const formattedWeek = this.getFormattedWeek(suggestion.label);
 
     if (suggestion.label.startsWith("time:")) {
       const timePart = suggestion.label.substring(5);
       dateStr = this.plugin.parseTime(timePart).formattedString;
       makeIntoLink = false;
+    } else if (formattedWeek) {
+      dateStr = formattedWeek;
     } else {
-      dateStr = this.plugin.parseDate(suggestion.label).formattedString;
+      const date = this.plugin.parseDate(suggestion.label);
+      dateStr = date.formattedString;
+      // Don't let a default alias hide an "Invalid date" link
+      if (this.plugin.settings.autosuggestKeepAlias && !date.moment.isValid()) {
+        includeAlias = false;
+      }
     }
 
     if (makeIntoLink) {
       dateStr = generateMarkdownLink(
         this.app,
         dateStr,
-        includeAlias ? suggestion.label : undefined
+        includeAlias ? this.getAlias(suggestion.label) : undefined
       );
     }
 

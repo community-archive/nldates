@@ -14,6 +14,8 @@ export type DayOfWeek =
 
 export interface NLDSettings {
   autosuggestToggleLink: boolean;
+  autosuggestKeepAlias: boolean;
+  autosuggestWeekFormat: string;
   autocompleteTriggerPhrase: string;
   isAutosuggestEnabled: boolean;
 
@@ -29,6 +31,8 @@ export interface NLDSettings {
 
 export const DEFAULT_SETTINGS: NLDSettings = {
   autosuggestToggleLink: true,
+  autosuggestKeepAlias: false,
+  autosuggestWeekFormat: "",
   autocompleteTriggerPhrase: "@",
   isAutosuggestEnabled: true,
 
@@ -161,6 +165,35 @@ export class NLDSettingsTab extends PluginSettingTab {
           .setValue(this.plugin.settings.autosuggestToggleLink)
           .onChange(async (value) => {
             this.plugin.settings.autosuggestToggleLink = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Keep text as alias by default?")
+      .setDesc(
+        "If enabled, links created via autosuggest will show the text you typed, e.g. [[<date>|today]]. Hold Shift to insert a link without the alias"
+      )
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.autosuggestKeepAlias)
+          .onChange(async (value) => {
+            this.plugin.settings.autosuggestKeepAlias = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Weekly note format")
+      .setDesc(
+        "Output format for \"this week\", \"next week\" and \"last week\" in autosuggest, e.g. GGGG-[W]WW. Leave empty to insert a day instead"
+      )
+      .addMomentFormat((text) =>
+        text
+          .setPlaceholder("GGGG-[W]WW")
+          .setValue(this.plugin.settings.autosuggestWeekFormat)
+          .onChange(async (value) => {
+            this.plugin.settings.autosuggestWeekFormat = value.trim();
             await this.plugin.saveSettings();
           })
       );
