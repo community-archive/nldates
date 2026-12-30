@@ -15,6 +15,7 @@ export type DayOfWeek =
 export interface NLDSettings {
   autosuggestToggleLink: boolean;
   autosuggestKeepAlias: boolean;
+  autosuggestWeekFormat: string;
   autocompleteTriggerPhrase: string;
   isAutosuggestEnabled: boolean;
 
@@ -31,6 +32,7 @@ export interface NLDSettings {
 export const DEFAULT_SETTINGS: NLDSettings = {
   autosuggestToggleLink: true,
   autosuggestKeepAlias: false,
+  autosuggestWeekFormat: "",
   autocompleteTriggerPhrase: "@",
   isAutosuggestEnabled: true,
 
@@ -177,6 +179,21 @@ export class NLDSettingsTab extends PluginSettingTab {
           .setValue(this.plugin.settings.autosuggestKeepAlias)
           .onChange(async (value) => {
             this.plugin.settings.autosuggestKeepAlias = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Weekly note format")
+      .setDesc(
+        "Output format for \"this week\", \"next week\" and \"last week\" in autosuggest, e.g. GGGG-[W]WW. Leave empty to insert a day instead"
+      )
+      .addMomentFormat((text) =>
+        text
+          .setPlaceholder("GGGG-[W]WW")
+          .setValue(this.plugin.settings.autosuggestWeekFormat)
+          .onChange(async (value) => {
+            this.plugin.settings.autosuggestWeekFormat = value.trim();
             await this.plugin.saveSettings();
           })
       );

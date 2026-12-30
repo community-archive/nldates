@@ -53,6 +53,19 @@ export default class DateSuggest extends EditorSuggest<IDateCompletion> {
       : label;
   }
 
+  private getFormattedWeek(label: string): string | null {
+    const format = this.plugin.settings.autosuggestWeekFormat;
+    const match = label.match(/^(last|this|next) week$/i);
+    if (!format || !match) {
+      return null;
+    }
+
+    // Count from today. parseDate() returns the first day of the week, and a Sunday
+    // belongs to the previous ISO week.
+    const offset = ["last", "this", "next"].indexOf(match[1].toLowerCase()) - 1;
+    return window.moment().add(offset, "weeks").format(format);
+  }
+
   getSuggestions(context: EditorSuggestContext): IDateCompletion[] {
     const suggestions = this.getDateSuggestions(context);
     if (suggestions.length) {
@@ -119,11 +132,14 @@ export default class DateSuggest extends EditorSuggest<IDateCompletion> {
     let includeAlias = event.shiftKey !== this.plugin.settings.autosuggestKeepAlias;
     let dateStr = "";
     let makeIntoLink = this.plugin.settings.autosuggestToggleLink;
+    const formattedWeek = this.getFormattedWeek(suggestion.label);
 
     if (suggestion.label.startsWith("time:")) {
       const timePart = suggestion.label.substring(5);
       dateStr = this.plugin.parseTime(timePart).formattedString;
       makeIntoLink = false;
+    } else if (formattedWeek) {
+      dateStr = formattedWeek;
     } else {
       const date = this.plugin.parseDate(suggestion.label);
       dateStr = date.formattedString;

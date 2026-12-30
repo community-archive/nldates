@@ -28,6 +28,7 @@ Typing `@today` <kbd>Enter</kbd> will automatically be expanded to the current d
 | Trigger phrase  | Character(s) required to open the autosuggest           | `@`     |
 | Insert as link? | Dates will be inserted as wikilinks (i.e. `[[<date>]]`) | Yes     |
 | Keep text as alias by default? | Links show the text you typed (i.e. `[[<date>\|today]]`). Hold <kbd>Shift</kbd> to insert a link without the alias | No |
+| Weekly note format | Format for `@this week`, `@next week` and `@last week` (e.g. `GGGG-[W]WW`). Inserts a day if empty | Empty |
 
 ## `nldates` URI Action
 
