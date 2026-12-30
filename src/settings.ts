@@ -14,6 +14,7 @@ export type DayOfWeek =
 
 export interface NLDSettings {
   autosuggestToggleLink: boolean;
+  autosuggestKeepAlias: boolean;
   autocompleteTriggerPhrase: string;
   isAutosuggestEnabled: boolean;
 
@@ -29,6 +30,7 @@ export interface NLDSettings {
 
 export const DEFAULT_SETTINGS: NLDSettings = {
   autosuggestToggleLink: true,
+  autosuggestKeepAlias: false,
   autocompleteTriggerPhrase: "@",
   isAutosuggestEnabled: true,
 
@@ -161,6 +163,20 @@ export class NLDSettingsTab extends PluginSettingTab {
           .setValue(this.plugin.settings.autosuggestToggleLink)
           .onChange(async (value) => {
             this.plugin.settings.autosuggestToggleLink = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Keep text as alias by default?")
+      .setDesc(
+        "If enabled, links created via autosuggest will show the text you typed, e.g. [[<date>|today]]. Hold Shift to insert a link without the alias"
+      )
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.autosuggestKeepAlias)
+          .onChange(async (value) => {
+            this.plugin.settings.autosuggestKeepAlias = value;
             await this.plugin.saveSettings();
           })
       );
